@@ -105,6 +105,22 @@ Limits: INBOX only (one mailbox per call); mail sent from the client's own
 mail app (their Sent folder) is not copied; a message deleted on the host
 stays in webmail.
 
+## Stored mailbox logins (`src/credentials.ts`, `mail_account_credentials`)
+
+Optional. An app that creates mailboxes itself can store each identity's
+login encrypted in D1 instead of asking a human to add it to
+`MAIL_SMTP_PROFILES_JSON`. AES-256-GCM under the `MAIL_CREDENTIALS_KEY`
+secret (base64 of 32 bytes; `generateCredentialsKey()` makes one), random
+IV per value, each ciphertext bound to its row (`mail_account_credentials:
+<account id>`) so it can't be moved to another identity. Sending
+(`attemptSendJob`) calls `resolveAccountSmtpConfig()`: the stored row
+first, then the env profile exactly as before. A row that can't be
+decrypted (wrong/missing key) makes the send fail as "not configured";
+it never falls through to a different login. `encryptSecret`/
+`decryptSecret` are exported for an app's own secrets (ClientKeeper keeps
+Purelymail API tokens with them). Set the same key on every deployment
+that reads or writes these rows (Pages app and mail worker).
+
 ## Outbound flow (`src/smtp.ts`, `src/send.ts`, `src/smtpTransport.ts`)
 
 A **real SMTP client over `cloudflare:sockets`** (not an HTTP email API):

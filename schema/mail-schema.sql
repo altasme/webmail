@@ -55,6 +55,28 @@ CREATE TABLE IF NOT EXISTS mail_accounts (
   updated_at TEXT NOT NULL
 );
 
+-- Optional encrypted login per identity (src/credentials.ts). When a row
+-- exists, sending (and an app's IMAP sync / login check) uses it instead of
+-- the MAIL_SMTP_PROFILES_JSON entry named by smtp_profile. secret_ciphertext
+-- is AES-256-GCM under the MAIL_CREDENTIALS_KEY secret, bound to the row's
+-- account_id; the key is never stored here. issued_by / external_ref are
+-- opaque, non-secret notes from the app that stored it (e.g. which provider
+-- account issued an app password, and that password's provider-side label).
+CREATE TABLE IF NOT EXISTS mail_account_credentials (
+  account_id TEXT PRIMARY KEY REFERENCES mail_accounts(id),
+  username TEXT NOT NULL,                    -- stored lowercased
+  secret_ciphertext TEXT NOT NULL,
+  smtp_host TEXT NOT NULL,
+  smtp_port INTEGER NOT NULL,
+  smtp_security TEXT NOT NULL CHECK (smtp_security IN ('tls', 'starttls')),
+  imap_host TEXT,
+  imap_port INTEGER,
+  issued_by TEXT,
+  external_ref TEXT,
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL
+);
+
 -- Explicit per-staff mailbox access. can_send = 0 is read-only access
 -- (the identity never appears in that person's composer From list).
 CREATE TABLE IF NOT EXISTS mail_account_access (
