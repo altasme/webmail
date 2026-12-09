@@ -78,6 +78,33 @@ failure files a message in Junk. An SPF-only failure doesn't, because
 forwarding (including through Cloudflare Email Routing itself) legitimately
 breaks SPF for mail that's otherwise fine.
 
+## Inbound from a hosted mailbox over IMAP (`src/imap.ts`, `src/imapTransport.ts`)
+
+When a mailbox is hosted elsewhere (Purelymail), its MX points at that
+host, so Email Routing never sees the mail, and Purelymail's API has no
+endpoint that reads messages. The only way in is IMAP. `imapFetchNew()`
+is a minimal **read-only** IMAP client on `cloudflare:sockets` (implicit
+TLS, port 993): CAPABILITY, AUTHENTICATE PLAIN (or LOGIN), **EXAMINE**
+(never SELECT), `UID FETCH n:* (UID RFC822.SIZE)`, then
+`UID FETCH <uid> (UID BODY.PEEK[])` per message (**PEEK**, so `\Seen` is
+never set), LOGOUT. No STORE/COPY/MOVE/EXPUNGE/APPEND exists, so the
+client's own mail app sees exactly what it saw before.
+
+The caller keeps the cursor (UIDVALIDITY + highest stored UID) and passes
+each returned raw message to `processInbound()` exactly like an Email
+Routing delivery; `lastUid` in the result is the new cursor. A changed
+UIDVALIDITY restarts from UID 0 and the normal dedupe absorbs re-reads.
+Oversized messages are reported in `skipped`, not downloaded. Errors are
+classified (`auth_failed`/`connection_failed`/`timeout`/`protocol`) and
+never contain the password. This package does not schedule polling or
+store the cursor -- the consuming app does (ClientKeeper:
+`mail-worker/src/imapPollSync.ts`). Tests: `npm test` (`test/imap.test.ts`,
+a scripted fake server).
+
+Limits: INBOX only (one mailbox per call); mail sent from the client's own
+mail app (their Sent folder) is not copied; a message deleted on the host
+stays in webmail.
+
 ## Outbound flow (`src/smtp.ts`, `src/send.ts`, `src/smtpTransport.ts`)
 
 A **real SMTP client over `cloudflare:sockets`** (not an HTTP email API):
