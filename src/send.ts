@@ -31,7 +31,8 @@
 
 import { coerceAddressArray, dedupeAddresses, normalizeEmail, type MailAddress } from "./address";
 import type { MailAccess } from "./access";
-import { loadPolicy, resolveSmtpConfig, type MailEnv } from "./config";
+import { loadPolicy, type MailEnv } from "./config";
+import { resolveAccountSmtpConfig } from "./credentials";
 import { mailEventStatement, logMailEvent } from "./events";
 import { buildMimeMessage, type MimeAttachment } from "./mime";
 import { sanitizeOutboundHtml } from "./sanitize";
@@ -392,7 +393,7 @@ export async function attemptSendJob(env: MailEnv, jobId: string, transport: Smt
     }>();
     if (!msg || !account) return await fail("Message or identity no longer exists.", "permanent", null);
     if (!account.is_active || !account.outbound_enabled) return await fail("Sending is disabled for this identity.", "permanent", null);
-    const config = resolveSmtpConfig(env, account.smtp_profile, account.email_address);
+    const config = await resolveAccountSmtpConfig(env, { id: job.account_id, email_address: account.email_address, smtp_profile: account.smtp_profile });
     if (!config) return await fail("Outgoing mail (SMTP) is not configured for this identity.", "permanent", null);
 
     const recipients = (await loadRecipients(db, [msg.id])).get(msg.id) ?? [];

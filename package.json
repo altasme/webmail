@@ -15,10 +15,13 @@
     "./address": "./src/address.ts",
     "./compose": "./src/compose.ts",
     "./config": "./src/config.ts",
+    "./credentials": "./src/credentials.ts",
     "./detail": "./src/detail.ts",
     "./drafts": "./src/drafts.ts",
     "./events": "./src/events.ts",
     "./http": "./src/http.ts",
+    "./imap": "./src/imap.ts",
+    "./imapTransport": "./src/imapTransport.ts",
     "./mime": "./src/mime.ts",
     "./query": "./src/query.ts",
     "./route": "./src/route.ts",
@@ -33,13 +36,15 @@
     "./threading": "./src/threading.ts"
   },
   "scripts": {
-    "typecheck": "tsc -p tsconfig.json --noEmit"
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "tsx --test test/*.test.ts"
   },
   "dependencies": {
     "postal-mime": "^4.2.1"
   },
   "devDependencies": {
     "@cloudflare/workers-types": "^4.0.0",
-    "typescript": "^5.6.0"
+    "typescript": "^5.6.0",
+    "tsx": "^4.19.0"
   }
 }
